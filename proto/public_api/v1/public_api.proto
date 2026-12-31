@@ -9,212 +9,273 @@ option java_package = "dev.reconstruct.public_api.v1";
 option php_namespace = "Reconstruct\\PublicApi\\V1";
 option ruby_package = "Reconstruct::PublicApi::V1";
 
+// ------------- Services -------------
 
-// Public API: the product operations for programs. The same operations, identifiers and fields as the MCP tools;
-// results are generated on the server. A reconstruction is addressed by the product id (GUID), its surface (promo, app,
-// docs), its platform (web, android, ...) and its version number; surface, platform and version may be omitted when the
-// product has one choice.
+// Surface, platform and version can be omitted when the product has one choice.
 service PublicApiService {
-  // Search or list the published products.
-  rpc FindProducts (PublicApiFindProductsRequest) returns (PublicApiFindProductsResponse) {
-  }
-  // Describe one product without reconstructing it: a summary and the requested sections.
-  rpc GetProductInfo (PublicApiProductInfoRequest) returns (PublicApiProductInfoResponse) {
-  }
-  // One archive with selected files of a product. Originals of unverified source (analyzed assets and
-  // fonts) are view-only on the platform: they are listed in restricted with the reason, and no archive is made when
-  // nothing requested may be handed out.
-  rpc GetProductAssets (PublicApiDownloadAssetsRequest) returns (PublicApiDownloadAssetsResponse) {
-  }
-  // Download one screenshot as a ZIP. Choose a screenshot media id from get_product_info for the desired page and view.
-  rpc GetProductScreen (PublicApiMediaRequest) returns (PublicApiDownloadAssetsResponse) {
-  }
-  // Download one recorded video as a ZIP. Choose a video media id from get_product_info for the desired page and view.
-  rpc GetProductVideo (PublicApiMediaRequest) returns (PublicApiDownloadAssetsResponse) {
-  }
-  // Download media/component.png in a ZIP. Use a component id and the same page and view. Choose a recorded state or omit state for the default capture or viewport crop.
-  rpc GetProductComponentScreen (PublicApiComponentScreenRequest) returns (PublicApiDownloadAssetsResponse) {
-  }
-  // The complete product in the requested format, as one archive.
-  rpc ReconstructProduct (PublicApiReconstructProductRequest) returns (PublicApiReconstructProductResponse) {
-  }
-  // A runnable page, or a patch when the previous delivery's lock file is provided.
-  rpc ReconstructProductPage (PublicApiReconstructPageRequest) returns (PublicApiReconstructPageResponse) {
-  }
-  // A section id from GetProductInfo already identifies the product and version.
-  rpc ReconstructProductSection (PublicApiReconstructSectionRequest) returns (PublicApiReconstructSectionResponse) {
-  }
-  // The component library or a selection, including its dependencies.
-  rpc ReconstructProductComponents (PublicApiReconstructComponentsRequest) returns (PublicApiReconstructComponentsResponse) {
-  }
-  // Design tokens for a product, optionally filtered by page, theme or token groups.
-  rpc ReconstructProductDesignSystem (PublicApiReconstructDesignSystemRequest) returns (PublicApiReconstructDesignSystemResponse) {
-  }
-  // Ask for a product to be reconstructed or refreshed.
-  rpc CreateReconstructionRequest (PublicApiCreateRequestRequest) returns (PublicApiRequest) {
-  }
-  // Cancel one of the caller's requests when its workflow allows cancellation.
-  rpc CancelReconstructionRequest (PublicApiChangeRequestRequest) returns (PublicApiChangeRequestResponse) {
-  }
-  // Remove a finished request from the caller's history.
-  rpc DeleteReconstructionRequest (PublicApiChangeRequestRequest) returns (PublicApiChangeRequestResponse) {
-  }
-  // One request of the caller; wait_seconds and known_status hold the call until its status changes.
-  rpc GetReconstructionRequest (PublicApiGetRequestRequest) returns (PublicApiRequestStatus) {
-  }
-  // The caller's requests, newest first.
-  rpc ListReconstructionRequests (PublicApiListRequestsRequest) returns (PublicApiListRequestsResponse) {
-  }
-  // The product redrawn as editable layers for a design tool: a Penpot file, or the file the Reconstruct Figma plugin imports.
-  rpc ReconstructProductDesignLayout (PublicApiExportDesignRequest) returns (PublicApiExportDesignResponse) {
-  }
+  rpc FindProducts (PublicApiFindProductsRequest) returns (PublicApiFindProductsResponse);
+  rpc GetProductInfo (PublicApiProductInfoRequest) returns (PublicApiProductInfoResponse);
+  // Files that cannot be handed out are listed in restricted.
+  rpc GetProductAssets (PublicApiDownloadAssetsRequest) returns (PublicApiDownloadAssetsResponse);
+  rpc GetProductScreen (PublicApiMediaRequest) returns (PublicApiDownloadAssetsResponse);
+  rpc GetProductVideo (PublicApiMediaRequest) returns (PublicApiDownloadAssetsResponse);
+  rpc GetProductComponentScreen (PublicApiComponentScreenRequest) returns (PublicApiDownloadAssetsResponse);
+  rpc ReconstructProduct (PublicApiReconstructProductRequest) returns (PublicApiReconstructProductResponse);
+  // Returns a patch when lock is set.
+  rpc ReconstructProductPage (PublicApiReconstructPageRequest) returns (PublicApiReconstructPageResponse);
+  rpc ReconstructProductSection (PublicApiReconstructSectionRequest) returns (PublicApiReconstructSectionResponse);
+  rpc ReconstructProductComponents (PublicApiReconstructComponentsRequest) returns (PublicApiReconstructComponentsResponse);
+  rpc ReconstructProductDesignSystem (PublicApiReconstructDesignSystemRequest) returns (PublicApiReconstructDesignSystemResponse);
+  rpc CreateReconstructionRequest (PublicApiCreateRequestRequest) returns (PublicApiRequest);
+  rpc CancelReconstructionRequest (PublicApiChangeRequestRequest) returns (PublicApiChangeRequestResponse);
+  rpc DeleteReconstructionRequest (PublicApiChangeRequestRequest) returns (PublicApiChangeRequestResponse);
+  // Waits up to wait_seconds while the state equals known_state.
+  rpc GetReconstructionRequest (PublicApiGetRequestRequest) returns (PublicApiRequestStatus);
+  // Newest first.
+  rpc ListReconstructionRequests (PublicApiListRequestsRequest) returns (PublicApiListRequestsResponse);
+  rpc ReconstructProductDesignLayout (PublicApiExportDesignRequest) returns (PublicApiExportDesignResponse);
 }
 
-message PublicApiProduct { string id = 1; string name = 2; }
+// ------------- Enums -------------
 
-message PublicApiProductVersion { string version = 1; string published_at = 2; bool latest = 3; }
-
-// Which reconstruction of a product a result describes; with the product id it is the address callers pass back.
-message PublicApiTarget { string surface = 1; string platform = 2; PublicApiProductVersion version = 3; }
-
-message PublicApiProductTarget {
-  string surface = 1;
-  string platform = 2;
-  repeated string views = 3;
-  int32 pages = 4;
-  int32 versions = 5;
-  PublicApiProductVersion latest = 6;
-  // Formats the reconstruction operations accept for this reconstruction.
-  repeated string formats = 7;
-  // A source-wide restriction that closes the latest version's information (pages, sections, fonts, colors, assets): GetProductInfo
-  // is then refused with the same text. Absent when there is none.
-  PublicApiRestriction restriction = 8;
+enum PublicApiSurface {
+  PUBLIC_API_SURFACE_UNSPECIFIED = 0;
+  PUBLIC_API_SURFACE_PROMO = 1;
+  PUBLIC_API_SURFACE_APP = 2;
+  PUBLIC_API_SURFACE_DOCS = 3;
 }
 
-message PublicApiFindProductsRequest { string query = 1; int32 offset = 2; int32 limit = 3; }
-
-message PublicApiProductEntry {
-  string id = 1;
-  string name = 2;
-  repeated PublicApiProductTarget targets = 3;
+enum PublicApiPlatform {
+  PUBLIC_API_PLATFORM_UNSPECIFIED = 0;
+  PUBLIC_API_PLATFORM_WEB = 1;
+  PUBLIC_API_PLATFORM_MACOS = 2;
+  PUBLIC_API_PLATFORM_WINDOWS = 3;
+  PUBLIC_API_PLATFORM_LINUX = 4;
+  PUBLIC_API_PLATFORM_IOS = 5;
+  PUBLIC_API_PLATFORM_ANDROID = 6;
+  PUBLIC_API_PLATFORM_WEB_EXTENSION = 7;
 }
 
-message PublicApiFindProductsResponse {
-  int32 total = 1;
-  int32 offset = 2;
-  int32 limit = 3;
-  bool has_more = 4;
-  repeated PublicApiProductEntry products = 5;
+enum PublicApiView {
+  PUBLIC_API_VIEW_UNSPECIFIED = 0;
+  PUBLIC_API_VIEW_DESKTOP = 1;
+  PUBLIC_API_VIEW_MOBILE = 2;
 }
 
-message PublicApiProductInfoRequest {
-  // Product id (GUID) from FindProducts.
-  string product = 1;
-  // Version number; empty means the latest published version of the surface and platform.
-  string version = 2;
-  // Page name, source URL or path; sections, colors, components and media describe this page (default: the first page).
-  string page = 3;
-  string view = 4;
-  // versions, pages, sections, fonts, colors, assets, media, components, flows.
-  repeated string include = 5;
-  string query = 6;
-  // Asset type (image, icon, font, video, other) or media kind (screenshot, video).
-  string type = 7;
-  int32 offset = 8;
-  int32 limit = 9;
-  // promo, app or docs; needed only when the product has several surfaces.
-  string surface = 10;
-  // web, web-extension, android, ...; needed only when the product has several platforms.
-  string platform = 11;
+enum PublicApiProductPart {
+  PUBLIC_API_PRODUCT_PART_UNSPECIFIED = 0;
+  PUBLIC_API_PRODUCT_PART_VERSIONS = 1;
+  PUBLIC_API_PRODUCT_PART_PAGES = 2;
+  PUBLIC_API_PRODUCT_PART_SECTIONS = 3;
+  PUBLIC_API_PRODUCT_PART_FONTS = 4;
+  PUBLIC_API_PRODUCT_PART_COLORS = 5;
+  PUBLIC_API_PRODUCT_PART_ASSETS = 6;
+  PUBLIC_API_PRODUCT_PART_MEDIA = 7;
+  PUBLIC_API_PRODUCT_PART_COMPONENTS = 8;
+  PUBLIC_API_PRODUCT_PART_FLOWS = 9;
 }
 
-message PublicApiProductCounts { int32 versions = 1; int32 pages = 2; int32 fonts = 3; int32 assets = 4; int32 flows = 5; }
-
-message PublicApiProductPage { string page = 1; string url = 2; repeated string views = 3; }
-
-message PublicApiProductSection {
-  string id = 1;
-  string page = 2;
-  string name = 3;
-  string role = 4;
-  int32 order = 5;
-  bool fixed = 6;
-  repeated string capabilities = 7;
+enum PublicApiAssetType {
+  PUBLIC_API_ASSET_TYPE_UNSPECIFIED = 0;
+  PUBLIC_API_ASSET_TYPE_IMAGE = 1;
+  PUBLIC_API_ASSET_TYPE_ICON = 2;
+  PUBLIC_API_ASSET_TYPE_FONT = 3;
+  PUBLIC_API_ASSET_TYPE_VIDEO = 4;
+  PUBLIC_API_ASSET_TYPE_OTHER = 5;
 }
 
-message PublicApiProductFont {
-  string family = 1;
-  repeated string sources = 2;
-  repeated string files = 3;
-  // Whether GetProductAssets hands the font files out; reason says why not.
-  bool downloadable = 4;
-  PublicApiDenialReason reason = 5;
+enum PublicApiMediaKind {
+  PUBLIC_API_MEDIA_KIND_UNSPECIFIED = 0;
+  PUBLIC_API_MEDIA_KIND_SCREENSHOT = 1;
+  PUBLIC_API_MEDIA_KIND_VIDEO = 2;
 }
 
-message PublicApiProductColor { string name = 1; string role = 2; string value = 3; }
-
-message PublicApiProductAsset {
-  string id = 1;
-  string name = 2;
-  string type = 3;
-  string content_type = 4;
-  int64 bytes = 5;
-  // Whether GetProductAssets hands the file out; reason says why not.
-  bool downloadable = 6;
-  PublicApiDenialReason reason = 7;
+enum PublicApiMediaSubject {
+  PUBLIC_API_MEDIA_SUBJECT_UNSPECIFIED = 0;
+  PUBLIC_API_MEDIA_SUBJECT_PAGE = 1;
+  PUBLIC_API_MEDIA_SUBJECT_SECTION = 2;
+  PUBLIC_API_MEDIA_SUBJECT_THEME = 3;
+  PUBLIC_API_MEDIA_SUBJECT_WIDTH = 4;
+  PUBLIC_API_MEDIA_SUBJECT_STATE = 5;
+  PUBLIC_API_MEDIA_SUBJECT_SCROLL = 6;
+  PUBLIC_API_MEDIA_SUBJECT_IDLE = 7;
+  PUBLIC_API_MEDIA_SUBJECT_INTRO = 8;
+  PUBLIC_API_MEDIA_SUBJECT_INTERACTION = 9;
+  PUBLIC_API_MEDIA_SUBJECT_RECORDING = 10;
+  PUBLIC_API_MEDIA_SUBJECT_ANIMATION = 11;
 }
 
-message PublicApiProductMedia {
-  string id = 1;
-  string kind = 2;
-  string subject = 3;
-  string label = 4;
-  string page = 5;
-  string view = 6;
-  string content_type = 7;
-  // Whether GetProductAssets hands the file out; reason says why not.
-  bool downloadable = 8;
-  PublicApiDenialReason reason = 9;
+enum PublicApiSectionRole {
+  PUBLIC_API_SECTION_ROLE_UNSPECIFIED = 0;
+  PUBLIC_API_SECTION_ROLE_HEADER = 1;
+  PUBLIC_API_SECTION_ROLE_FIRST_SCREEN = 2;
+  PUBLIC_API_SECTION_ROLE_CONTENT = 3;
+  PUBLIC_API_SECTION_ROLE_FOOTER = 4;
+  PUBLIC_API_SECTION_ROLE_FIXED_LAYER = 5;
 }
 
-message PublicApiProductFlow { string id = 1; string title = 2; int32 steps = 3; repeated string pages = 4; }
+enum PublicApiSectionCapability {
+  PUBLIC_API_SECTION_CAPABILITY_UNSPECIFIED = 0;
+  PUBLIC_API_SECTION_CAPABILITY_CSS_MOTION = 1;
+  PUBLIC_API_SECTION_CAPABILITY_STICKY = 2;
+  PUBLIC_API_SECTION_CAPABILITY_MOTION = 3;
+  PUBLIC_API_SECTION_CAPABILITY_RIVE = 4;
+  PUBLIC_API_SECTION_CAPABILITY_GRAPHICS = 5;
+  PUBLIC_API_SECTION_CAPABILITY_INPUT_EFFECTS = 6;
+  PUBLIC_API_SECTION_CAPABILITY_SCROLL_DRIVER = 7;
+}
 
-message PublicApiVersionList { int32 total = 1; bool has_more = 2; repeated PublicApiProductVersion items = 3; }
-message PublicApiPageList { int32 total = 1; bool has_more = 2; repeated PublicApiProductPage items = 3; }
-message PublicApiSectionList { int32 total = 1; bool has_more = 2; repeated PublicApiProductSection items = 3; }
-message PublicApiFontList { int32 total = 1; bool has_more = 2; repeated PublicApiProductFont items = 3; }
-message PublicApiColorList { int32 total = 1; bool has_more = 2; repeated PublicApiProductColor items = 3; }
-message PublicApiAssetList { int32 total = 1; bool has_more = 2; repeated PublicApiProductAsset items = 3; }
-message PublicApiMediaList { int32 total = 1; bool has_more = 2; repeated PublicApiProductMedia items = 3; }
-message PublicApiFlowList { int32 total = 1; bool has_more = 2; repeated PublicApiProductFlow items = 3; }
+enum PublicApiFontSource {
+  PUBLIC_API_FONT_SOURCE_UNSPECIFIED = 0;
+  PUBLIC_API_FONT_SOURCE_FONT_FACE = 1;
+  PUBLIC_API_FONT_SOURCE_DOCUMENT_FONTS = 2;
+  PUBLIC_API_FONT_SOURCE_NETWORK = 3;
+  PUBLIC_API_FONT_SOURCE_COMPUTED = 4;
+  PUBLIC_API_FONT_SOURCE_FALLBACK = 5;
+}
 
-message PublicApiProductInfoResponse {
-  PublicApiProduct product = 1;
-  PublicApiTarget target = 2;
-  // Views (desktop, mobile) analyzed for this platform in this version.
-  repeated string views = 3;
-  repeated string formats = 5;
-  PublicApiProductCounts counts = 6;
-  string page = 7;
-  string view = 8;
-  int32 offset = 9;
-  int32 limit = 10;
-  // A section is present only when it was requested in include.
-  PublicApiVersionList versions = 11;
-  PublicApiPageList pages = 12;
-  PublicApiSectionList sections = 13;
-  PublicApiFontList fonts = 14;
-  PublicApiColorList colors = 15;
-  PublicApiAssetList assets = 16;
-  PublicApiMediaList media = 17;
-  PublicApiFlowList flows = 18;
-  // The rights notice (decision 16) in the request language.
-  string disclaimer = 19;
-  // A source-wide restriction of this product's materials; absent when there is none.
-  PublicApiRestriction restriction = 20;
-  // Recovery, when assets or fonts are requested and some originals stay view-only; without counts.
-  PublicApiRecovery recovery = 21;
-  PublicApiComponentList components = 22;
+enum PublicApiColorRole {
+  PUBLIC_API_COLOR_ROLE_UNSPECIFIED = 0;
+  PUBLIC_API_COLOR_ROLE_BACKGROUND = 1;
+  PUBLIC_API_COLOR_ROLE_FOREGROUND = 2;
+  PUBLIC_API_COLOR_ROLE_ACCENT = 3;
+  PUBLIC_API_COLOR_ROLE_MUTED_FOREGROUND = 4;
+  PUBLIC_API_COLOR_ROLE_SURFACE = 5;
+  PUBLIC_API_COLOR_ROLE_BORDER = 6;
+}
+
+enum PublicApiComponentKind {
+  PUBLIC_API_COMPONENT_KIND_UNSPECIFIED = 0;
+  PUBLIC_API_COMPONENT_KIND_HEADER = 1;
+  PUBLIC_API_COMPONENT_KIND_FOOTER = 2;
+  PUBLIC_API_COMPONENT_KIND_BUTTON = 3;
+  PUBLIC_API_COMPONENT_KIND_LINK = 4;
+  PUBLIC_API_COMPONENT_KIND_NAV_ITEM = 5;
+  PUBLIC_API_COMPONENT_KIND_INPUT = 6;
+  PUBLIC_API_COMPONENT_KIND_TEXTAREA = 7;
+  PUBLIC_API_COMPONENT_KIND_SELECT = 8;
+  PUBLIC_API_COMPONENT_KIND_CHECKBOX = 9;
+  PUBLIC_API_COMPONENT_KIND_RADIO = 10;
+  PUBLIC_API_COMPONENT_KIND_SWITCH = 11;
+  PUBLIC_API_COMPONENT_KIND_SLIDER = 12;
+  PUBLIC_API_COMPONENT_KIND_TAB = 13;
+  PUBLIC_API_COMPONENT_KIND_MENUITEM = 14;
+  PUBLIC_API_COMPONENT_KIND_OPTION = 15;
+  PUBLIC_API_COMPONENT_KIND_DISCLOSURE = 16;
+  PUBLIC_API_COMPONENT_KIND_MENU_TRIGGER = 17;
+  PUBLIC_API_COMPONENT_KIND_DIALOG_TRIGGER = 18;
+  PUBLIC_API_COMPONENT_KIND_DIALOG = 19;
+  PUBLIC_API_COMPONENT_KIND_CARD = 20;
+  PUBLIC_API_COMPONENT_KIND_FORM = 21;
+  PUBLIC_API_COMPONENT_KIND_LIST = 22;
+  PUBLIC_API_COMPONENT_KIND_TABLE = 23;
+  PUBLIC_API_COMPONENT_KIND_IMAGE = 24;
+  PUBLIC_API_COMPONENT_KIND_VIDEO = 25;
+  PUBLIC_API_COMPONENT_KIND_AUDIO = 26;
+  PUBLIC_API_COMPONENT_KIND_CANVAS = 27;
+  PUBLIC_API_COMPONENT_KIND_IFRAME = 28;
+  PUBLIC_API_COMPONENT_KIND_EMBED = 29;
+}
+
+enum PublicApiComponentState {
+  PUBLIC_API_COMPONENT_STATE_UNSPECIFIED = 0;
+  PUBLIC_API_COMPONENT_STATE_DEFAULT = 1;
+  PUBLIC_API_COMPONENT_STATE_HOVER = 2;
+  PUBLIC_API_COMPONENT_STATE_FOCUS = 3;
+  PUBLIC_API_COMPONENT_STATE_FOCUS_VISIBLE = 4;
+  PUBLIC_API_COMPONENT_STATE_FOCUS_WITHIN = 5;
+  PUBLIC_API_COMPONENT_STATE_ACTIVE = 6;
+  PUBLIC_API_COMPONENT_STATE_VISITED = 7;
+  PUBLIC_API_COMPONENT_STATE_DISABLED = 8;
+  PUBLIC_API_COMPONENT_STATE_READONLY = 9;
+  PUBLIC_API_COMPONENT_STATE_REQUIRED = 10;
+  PUBLIC_API_COMPONENT_STATE_INVALID = 11;
+  PUBLIC_API_COMPONENT_STATE_PLACEHOLDER_SHOWN = 12;
+  PUBLIC_API_COMPONENT_STATE_FILLED = 13;
+  PUBLIC_API_COMPONENT_STATE_CHECKED = 14;
+  PUBLIC_API_COMPONENT_STATE_UNCHECKED = 15;
+  PUBLIC_API_COMPONENT_STATE_INDETERMINATE = 16;
+  PUBLIC_API_COMPONENT_STATE_SELECTED = 17;
+  PUBLIC_API_COMPONENT_STATE_PRESSED = 18;
+  PUBLIC_API_COMPONENT_STATE_CURRENT = 19;
+  PUBLIC_API_COMPONENT_STATE_EXPANDED = 20;
+  PUBLIC_API_COMPONENT_STATE_COLLAPSED = 21;
+  PUBLIC_API_COMPONENT_STATE_OPEN = 22;
+  PUBLIC_API_COMPONENT_STATE_CLOSED = 23;
+  PUBLIC_API_COMPONENT_STATE_LOADING = 24;
+  PUBLIC_API_COMPONENT_STATE_EMPTY = 25;
+  PUBLIC_API_COMPONENT_STATE_ERROR = 26;
+}
+
+enum PublicApiCodeFormat {
+  PUBLIC_API_CODE_FORMAT_UNSPECIFIED = 0;
+  PUBLIC_API_CODE_FORMAT_REACT_TAILWIND = 1;
+  PUBLIC_API_CODE_FORMAT_WEB_HTML = 2;
+}
+
+enum PublicApiCodeLanguage {
+  PUBLIC_API_CODE_LANGUAGE_UNSPECIFIED = 0;
+  PUBLIC_API_CODE_LANGUAGE_TSX = 1;
+  PUBLIC_API_CODE_LANGUAGE_HTML = 2;
+}
+
+enum PublicApiDesignSystemFormat {
+  PUBLIC_API_DESIGN_SYSTEM_FORMAT_UNSPECIFIED = 0;
+  PUBLIC_API_DESIGN_SYSTEM_FORMAT_REACT_TAILWIND = 1;
+  PUBLIC_API_DESIGN_SYSTEM_FORMAT_WEB_HTML = 2;
+  PUBLIC_API_DESIGN_SYSTEM_FORMAT_CSS_VARS = 3;
+  // Design Tokens Community Group JSON.
+  PUBLIC_API_DESIGN_SYSTEM_FORMAT_DTCG = 4;
+}
+
+enum PublicApiDesignSystemPart {
+  PUBLIC_API_DESIGN_SYSTEM_PART_UNSPECIFIED = 0;
+  PUBLIC_API_DESIGN_SYSTEM_PART_COLORS = 1;
+  PUBLIC_API_DESIGN_SYSTEM_PART_TYPOGRAPHY = 2;
+  PUBLIC_API_DESIGN_SYSTEM_PART_FONTS = 3;
+  PUBLIC_API_DESIGN_SYSTEM_PART_SPACING = 4;
+  PUBLIC_API_DESIGN_SYSTEM_PART_RADII = 5;
+  PUBLIC_API_DESIGN_SYSTEM_PART_SHADOWS = 6;
+  PUBLIC_API_DESIGN_SYSTEM_PART_MOTION = 7;
+}
+
+enum PublicApiTokenGroup {
+  PUBLIC_API_TOKEN_GROUP_UNSPECIFIED = 0;
+  PUBLIC_API_TOKEN_GROUP_COLOR = 1;
+  PUBLIC_API_TOKEN_GROUP_FONT = 2;
+  PUBLIC_API_TOKEN_GROUP_FONT_SIZE = 3;
+  PUBLIC_API_TOKEN_GROUP_SPACE = 4;
+  PUBLIC_API_TOKEN_GROUP_SIZE = 5;
+  PUBLIC_API_TOKEN_GROUP_RADIUS = 6;
+  PUBLIC_API_TOKEN_GROUP_SHADOW = 7;
+  PUBLIC_API_TOKEN_GROUP_DURATION = 8;
+  PUBLIC_API_TOKEN_GROUP_EASING = 9;
+  PUBLIC_API_TOKEN_GROUP_OTHER = 10;
+}
+
+enum PublicApiDesignTool {
+  PUBLIC_API_DESIGN_TOOL_UNSPECIFIED = 0;
+  PUBLIC_API_DESIGN_TOOL_FIGMA = 1;
+  PUBLIC_API_DESIGN_TOOL_PENPOT = 2;
+}
+
+enum PublicApiRequestType {
+  PUBLIC_API_REQUEST_TYPE_UNSPECIFIED = 0;
+  PUBLIC_API_REQUEST_TYPE_ADD = 1;
+  PUBLIC_API_REQUEST_TYPE_UPDATE = 2;
+}
+
+enum PublicApiRequestState {
+  PUBLIC_API_REQUEST_STATE_UNSPECIFIED = 0;
+  PUBLIC_API_REQUEST_STATE_SUBMITTED = 1;
+  PUBLIC_API_REQUEST_STATE_REVIEWING = 2;
+  PUBLIC_API_REQUEST_STATE_QUEUED = 3;
+  PUBLIC_API_REQUEST_STATE_PROCESSING = 4;
+  PUBLIC_API_REQUEST_STATE_PUBLISHED = 5;
+  PUBLIC_API_REQUEST_STATE_APPROVED = 6;
+  PUBLIC_API_REQUEST_STATE_DELAYED = 7;
+  PUBLIC_API_REQUEST_STATE_CANCELED = 8;
+  PUBLIC_API_REQUEST_STATE_REJECTED = 9;
 }
 
 enum PublicApiDeliveryAction {
@@ -225,15 +286,13 @@ enum PublicApiDeliveryAction {
   PUBLIC_API_DELIVERY_ACTION_SERVE = 4;
 }
 
-// Why a file is not handed out.
 enum PublicApiDenialReason {
   PUBLIC_API_DENIAL_REASON_UNSPECIFIED = 0;
-  // The source or the terms of the original are not verified: it is view-only on the platform.
+  // View-only: the source or the terms of the original are not verified.
   PUBLIC_API_DENIAL_REASON_UNKNOWN_SOURCE = 1;
   PUBLIC_API_DENIAL_REASON_DISTRIBUTION_FORBIDDEN = 2;
   PUBLIC_API_DENIAL_REASON_NOT_PERMITTED = 3;
   PUBLIC_API_DENIAL_REASON_FONT_FILE_NOT_SENT = 4;
-  // An active suspension or revocation; see restriction.
   PUBLIC_API_DENIAL_REASON_RESTRICTED = 5;
 }
 
@@ -259,189 +318,305 @@ enum PublicApiRestrictionScope {
   PUBLIC_API_RESTRICTION_SCOPE_REGISTRY_RECORD = 4;
 }
 
-// An active suspension or revocation of access to materials.
+enum PublicApiRightsStatus {
+  PUBLIC_API_RIGHTS_STATUS_UNSPECIFIED = 0;
+  PUBLIC_API_RIGHTS_STATUS_VERIFIED = 1;
+  PUBLIC_API_RIGHTS_STATUS_CONDITIONAL = 2;
+  PUBLIC_API_RIGHTS_STATUS_UNVERIFIED = 3;
+  PUBLIC_API_RIGHTS_STATUS_FORBIDDEN = 4;
+  PUBLIC_API_RIGHTS_STATUS_SUSPENDED = 5;
+}
+
+enum PublicApiRequestChange {
+  PUBLIC_API_REQUEST_CHANGE_UNSPECIFIED = 0;
+  PUBLIC_API_REQUEST_CHANGE_CANCELED = 1;
+  PUBLIC_API_REQUEST_CHANGE_DELETED = 2;
+}
+
+// ------------- Messages -------------
+
+message PublicApiProduct { string id = 1; string name = 2; }
+
+message PublicApiProductVersion { string version = 1; string published_at = 2; bool latest = 3; }
+
+message PublicApiTarget { PublicApiSurface surface = 1; PublicApiPlatform platform = 2; PublicApiProductVersion version = 3; }
+
+message PublicApiProductTarget {
+  PublicApiSurface surface = 1;
+  PublicApiPlatform platform = 2;
+  repeated PublicApiView views = 3;
+  int32 pages = 4;
+  int32 versions = 5;
+  PublicApiProductVersion latest = 6;
+  repeated PublicApiCodeFormat formats = 7;
+  // Set when the product is closed; GetProductInfo is then refused.
+  PublicApiRestriction restriction = 8;
+}
+
+message PublicApiFindProductsRequest { string query = 1; int32 offset = 2; int32 limit = 3; }
+
+message PublicApiProductEntry {
+  string id = 1;
+  string name = 2;
+  repeated PublicApiProductTarget targets = 3;
+}
+
+message PublicApiFindProductsResponse {
+  int32 total = 1;
+  int32 offset = 2;
+  int32 limit = 3;
+  bool has_more = 4;
+  repeated PublicApiProductEntry products = 5;
+}
+
+message PublicApiProductInfoRequest {
+  // Product id from FindProducts.
+  string product = 1;
+  // Empty for the latest version.
+  string version = 2;
+  // Name, URL or path. Empty for the first page.
+  string page = 3;
+  PublicApiView view = 4;
+  repeated PublicApiProductPart include = 5;
+  string query = 6;
+  // Filters assets.
+  PublicApiAssetType asset_type = 7;
+  int32 offset = 8;
+  int32 limit = 9;
+  PublicApiSurface surface = 10;
+  PublicApiPlatform platform = 11;
+  // Filters media.
+  PublicApiMediaKind media_kind = 12;
+}
+
+message PublicApiProductCounts { int32 versions = 1; int32 pages = 2; int32 fonts = 3; int32 assets = 4; int32 flows = 5; }
+
+message PublicApiProductPage { string page = 1; string url = 2; repeated PublicApiView views = 3; }
+
+message PublicApiProductSection {
+  string id = 1;
+  string page = 2;
+  string name = 3;
+  PublicApiSectionRole role = 4;
+  int32 order = 5;
+  bool fixed = 6;
+  repeated PublicApiSectionCapability capabilities = 7;
+}
+
+message PublicApiProductFont {
+  string family = 1;
+  repeated PublicApiFontSource sources = 2;
+  repeated string files = 3;
+  bool downloadable = 4;
+  PublicApiDenialReason reason = 5;
+}
+
+message PublicApiProductColor { string name = 1; PublicApiColorRole role = 2; string value = 3; }
+
+message PublicApiProductAsset {
+  string id = 1;
+  string name = 2;
+  PublicApiAssetType type = 3;
+  string content_type = 4;
+  int64 bytes = 5;
+  bool downloadable = 6;
+  PublicApiDenialReason reason = 7;
+}
+
+message PublicApiProductMedia {
+  string id = 1;
+  PublicApiMediaKind kind = 2;
+  PublicApiMediaSubject subject = 3;
+  string label = 4;
+  string page = 5;
+  PublicApiView view = 6;
+  string content_type = 7;
+  bool downloadable = 8;
+  PublicApiDenialReason reason = 9;
+}
+
+message PublicApiProductFlow { string id = 1; string title = 2; int32 steps = 3; repeated string pages = 4; }
+
+message PublicApiVersionList { int32 total = 1; bool has_more = 2; repeated PublicApiProductVersion items = 3; }
+message PublicApiPageList { int32 total = 1; bool has_more = 2; repeated PublicApiProductPage items = 3; }
+message PublicApiSectionList { int32 total = 1; bool has_more = 2; repeated PublicApiProductSection items = 3; }
+message PublicApiFontList { int32 total = 1; bool has_more = 2; repeated PublicApiProductFont items = 3; }
+message PublicApiColorList { int32 total = 1; bool has_more = 2; repeated PublicApiProductColor items = 3; }
+message PublicApiAssetList { int32 total = 1; bool has_more = 2; repeated PublicApiProductAsset items = 3; }
+message PublicApiMediaList { int32 total = 1; bool has_more = 2; repeated PublicApiProductMedia items = 3; }
+message PublicApiFlowList { int32 total = 1; bool has_more = 2; repeated PublicApiProductFlow items = 3; }
+
+message PublicApiProductInfoResponse {
+  PublicApiProduct product = 1;
+  PublicApiTarget target = 2;
+  repeated PublicApiView views = 3;
+  repeated PublicApiCodeFormat formats = 4;
+  PublicApiProductCounts counts = 5;
+  string page = 6;
+  PublicApiView view = 7;
+  int32 offset = 8;
+  int32 limit = 9;
+  // Lists are present only when requested in include.
+  PublicApiVersionList versions = 10;
+  PublicApiPageList pages = 11;
+  PublicApiSectionList sections = 12;
+  PublicApiFontList fonts = 13;
+  PublicApiColorList colors = 14;
+  PublicApiAssetList assets = 15;
+  PublicApiMediaList media = 16;
+  PublicApiFlowList flows = 17;
+  string disclaimer = 18;
+  PublicApiRestriction restriction = 19;
+  PublicApiRecovery recovery = 20;
+  PublicApiComponentList components = 21;
+}
+
 message PublicApiRestriction {
   PublicApiRestrictionState state = 1;
   PublicApiRestrictionReason reason = 2;
   PublicApiRestrictionScope scope = 3;
   repeated PublicApiDeliveryAction blocked_actions = 4;
-  // Localized text in the request language.
   string message = 5;
 }
 
-// A requested file that exists but is not handed out.
 message PublicApiRestrictedFile {
   string id = 1;
   PublicApiDenialReason reason = 2;
-  // Localized text in the request language.
   string message = 3;
   // Set when reason is RESTRICTED.
   PublicApiRestriction restriction = 4;
-  // Why the file is not handed out, as a rights status: UNVERIFIED, FORBIDDEN, SUSPENDED (reason RESTRICTED), or the status of a
-  // registry copy without the permission for a standalone download.
   PublicApiRightsStatus rights = 5;
 }
 
-// Where an archive is downloaded: GET url with the same bearer token.
+// Download url with GET and the same bearer token.
 message PublicApiArchive { string url = 1; string sha256 = 2; int64 bytes = 3; }
 
-// Recovery, a function of Reconstruct CLI: a user who has the rights to the originals can restore them in a reconstructed project on
-// their own computer. Reconstruct CLI reads the recovery section of src/data/provenance.json; files never pass through Reconstruct
-// servers. Run it only at the user's request. Counts are set when the response hands out a project.
+// Reconstruct CLI restores the originals in a generated project on the user's computer.
+// Counts are set when the response includes a project.
 message PublicApiRecovery {
-  // Recovery groups: originals with the substitutes that stand for them and the steps that restore them.
   optional int32 groups = 1;
-  // Distinct originals the project's substitutes stand for.
   optional int32 originals = 2;
-  // Groups restored automatically once the user supplies matching files (every original matches by SHA-256).
+  // Groups that can be restored from matching files.
   optional int32 recoverable = 3;
-  // The command in the project folder: npm run recover-assets.
   string command = 4;
-  // The npm package of Reconstruct CLI, for npx <package> recover: @reconstruct-dev/cli.
   string npm_package = 5;
-  // What Recovery does, in the request language.
   string note = 6;
 }
 
 message PublicApiMediaRequest {
   string product = 1;
   string version = 2;
+  // Media id from GetProductInfo.
   string media = 3;
-  string surface = 4;
-  string platform = 5;
+  PublicApiSurface surface = 4;
+  PublicApiPlatform platform = 5;
 }
 
 message PublicApiComponentScreenRequest {
   string product = 1;
   string version = 2;
+  // Component id from GetProductInfo.
   string component = 3;
-  string surface = 4;
-  string platform = 5;
+  PublicApiSurface surface = 4;
+  PublicApiPlatform platform = 5;
   string page = 6;
-  string view = 7;
-  string state = 8;
+  PublicApiView view = 7;
+  // Omit for the default state.
+  PublicApiComponentState state = 8;
 }
 
 message PublicApiComponentInfo {
   string id = 1;
-  string kind = 2;
+  PublicApiComponentKind kind = 2;
   string label = 3;
-  repeated string states = 4;
+  repeated PublicApiComponentState states = 4;
 }
 
 message PublicApiComponentList { int32 total = 1; bool has_more = 2; repeated PublicApiComponentInfo items = 3; }
 
 message PublicApiDownloadAssetsRequest {
-  // Product id (GUID) from FindProducts.
   string product = 1;
-  // Version number; empty means the latest published version of the surface and platform.
   string version = 2;
-  // Ids from the assets, fonts and media sections of GetProductInfo, 1 to 50.
+  // 1 to 50 ids of assets, fonts or media from GetProductInfo.
   repeated string assets = 3;
-  // promo, app or docs; needed only when the product has several surfaces.
-  string surface = 4;
-  // web, web-extension, android, ...; needed only when the product has several platforms.
-  string platform = 5;
+  PublicApiSurface surface = 4;
+  PublicApiPlatform platform = 5;
 }
 
 message PublicApiDownloadFile {
   string id = 1;
   string path = 2;
   int64 bytes = 3;
-  // The registry record the file is a licensed copy of; empty for generated substitutes.
+  // Registry record of a licensed copy; empty for generated substitutes.
   string record_id = 4;
-  // The licence name of a registry copy; its text is in the archive under licenses/RECORD_ID/.
   string licence = 5;
-  // The localized warning of a registry copy whose permission has conditions; empty otherwise. It is repeated in the archive README.
   string warning = 6;
-  // The rights status of a registry copy: VERIFIED or CONDITIONAL; UNSPECIFIED for files that are not registry copies.
   PublicApiRightsStatus rights = 7;
-  // The attribution that must accompany the copy, when its record requires it; it is also in the archive (THIRD_PARTY_NOTICES.md).
+  // Must accompany the copy.
   string attribution = 8;
-  // The limits of the permission as the record states them (not localized); set together with warning.
+  // Limits of the permission.
   string conditions = 9;
-}
-
-// The state of the rights to a material. SUSPENDED is reported while an active restriction blocks it.
-enum PublicApiRightsStatus {
-  PUBLIC_API_RIGHTS_STATUS_UNSPECIFIED = 0;
-  PUBLIC_API_RIGHTS_STATUS_VERIFIED = 1;
-  PUBLIC_API_RIGHTS_STATUS_CONDITIONAL = 2;
-  // The basis for use is not established: view-only.
-  PUBLIC_API_RIGHTS_STATUS_UNVERIFIED = 3;
-  PUBLIC_API_RIGHTS_STATUS_FORBIDDEN = 4;
-  PUBLIC_API_RIGHTS_STATUS_SUSPENDED = 5;
 }
 
 message PublicApiDownloadAssetsResponse {
   PublicApiProduct product = 1;
   PublicApiTarget target = 2;
-  // Absent when every requested id is restricted or missing.
+  // Absent when nothing can be handed out.
   PublicApiArchive archive = 3;
   repeated PublicApiDownloadFile files = 4;
-  // Requested ids that do not exist in this version.
+  // Ids that do not exist in this version.
   repeated string missing = 5;
-  // Requested ids that exist but are not handed out, with the reason.
   repeated PublicApiRestrictedFile restricted = 6;
-  // The rights notice (decision 16) in the request language.
   string disclaimer = 7;
-  // Recovery, when a requested original is view-only; without counts.
   PublicApiRecovery recovery = 8;
 }
 
 message PublicApiReconstructProductRequest {
-  // Product id (GUID) from FindProducts.
   string product = 1;
-  // Version number; empty means the latest published version of the surface and platform.
   string version = 2;
-  // Output format; the formats of a product are listed by GetProductInfo.
-  string format = 3;
+  // Required.
+  PublicApiCodeFormat format = 3;
   string entry_page = 4;
-  string view = 5;
-  // Field 6 was original_text: user output is always the product mode, stubs and placeholder text (decision 14).
-  reserved 6;
-  // promo, app or docs; needed only when the product has several surfaces.
-  string surface = 7;
-  // web, web-extension, android, ...; needed only when the product has several platforms.
-  string platform = 8;
+  PublicApiView view = 5;
+  PublicApiSurface surface = 6;
+  PublicApiPlatform platform = 7;
 }
 
 message PublicApiFormat {
-  string platform = 1;
-  string framework = 2;
-  string language = 3;
+  PublicApiPlatform platform = 1;
+  PublicApiCodeFormat format = 2;
+  PublicApiCodeLanguage language = 3;
   string styling = 4;
   map<string, string> dependencies = 5;
 }
 
-message PublicApiRoute { string page = 1; string view = 2; string route = 3; }
+message PublicApiRoute { string page = 1; PublicApiView view = 2; string route = 3; }
 
 message PublicApiReconstructProductResponse {
   PublicApiProduct product = 1;
   PublicApiTarget target = 2;
-  PublicApiFormat format = 4;
-  string entry = 5;
-  int32 page_count = 6;
-  repeated PublicApiRoute routes = 7;
-  PublicApiArchive archive = 8;
-  int32 file_count = 9;
-  // The rights notice (decision 16) in the request language.
-  string disclaimer = 10;
-  // Recovery of the project; absent when it substitutes nothing.
-  PublicApiRecovery recovery = 11;
+  PublicApiFormat format = 3;
+  string entry = 4;
+  int32 page_count = 5;
+  repeated PublicApiRoute routes = 6;
+  PublicApiArchive archive = 7;
+  int32 file_count = 8;
+  string disclaimer = 9;
+  PublicApiRecovery recovery = 10;
 }
 
 message PublicApiReconstructPageRequest {
   string product = 1;
   string version = 2;
-  string format = 3;
-  // Name, URL or path. Defaults to the entry page.
+  // Required.
+  PublicApiCodeFormat format = 3;
+  // Name, URL or path. Empty for the entry page.
   string page = 4;
-  string view = 5;
-  // Contents of the previous lock file, not its path.
+  PublicApiView view = 5;
+  // Contents of the previous lock file.
   string lock = 6;
-  string surface = 7;
-  string platform = 8;
+  PublicApiSurface surface = 7;
+  PublicApiPlatform platform = 8;
 }
 
 message PublicApiPageUpdate {
@@ -458,7 +633,7 @@ message PublicApiReconstructPageResponse {
   PublicApiProduct product = 1;
   PublicApiTarget target = 2;
   string page = 3;
-  string view = 4;
+  PublicApiView view = 4;
   PublicApiFormat format = 5;
   string entry = 6;
   string route = 7;
@@ -470,8 +645,9 @@ message PublicApiReconstructPageResponse {
 
 message PublicApiReconstructSectionRequest {
   string section = 1;
-  string format = 2;
-  string view = 3;
+  // Required.
+  PublicApiCodeFormat format = 2;
+  PublicApiView view = 3;
 }
 
 message PublicApiReconstructSectionResponse {
@@ -490,11 +666,12 @@ message PublicApiReconstructSectionResponse {
 message PublicApiReconstructComponentsRequest {
   string product = 1;
   string version = 2;
-  string format = 3;
-  // Omit to receive the full library.
+  // Required.
+  PublicApiCodeFormat format = 3;
+  // Empty for the full library.
   repeated string components = 4;
-  string surface = 5;
-  string platform = 6;
+  PublicApiSurface surface = 5;
+  PublicApiPlatform platform = 6;
 }
 
 message PublicApiComponent {
@@ -507,7 +684,7 @@ message PublicApiComponent {
 message PublicApiReconstructComponentsResponse {
   PublicApiProduct product = 1;
   PublicApiTarget target = 2;
-  string format = 3;
+  PublicApiCodeFormat format = 3;
   repeated string packages = 4;
   repeated PublicApiComponent components = 5;
   PublicApiArchive archive = 6;
@@ -517,38 +694,38 @@ message PublicApiReconstructComponentsResponse {
 message PublicApiReconstructDesignSystemRequest {
   string product = 1;
   string version = 2;
-  // A product format, css-vars or dtcg.
-  string format = 3;
-  repeated string include = 4;
+  // Required.
+  PublicApiDesignSystemFormat format = 3;
+  repeated PublicApiDesignSystemPart include = 4;
   string theme = 5;
   string page = 6;
-  string surface = 7;
-  string platform = 8;
+  PublicApiSurface surface = 7;
+  PublicApiPlatform platform = 8;
 }
+
+message PublicApiTokenCount { PublicApiTokenGroup group = 1; int32 count = 2; }
 
 message PublicApiReconstructDesignSystemResponse {
   PublicApiProduct product = 1;
   PublicApiTarget target = 2;
   string page = 3;
-  string format = 4;
+  PublicApiDesignSystemFormat format = 4;
   string entry = 5;
-  map<string, int32> tokens = 6;
+  repeated PublicApiTokenCount tokens = 6;
   int32 themes = 7;
-  // Inline only for small single-file exports. The archive is always available.
+  // Set only for small single-file exports.
   string content = 8;
   PublicApiArchive archive = 9;
   int32 file_count = 10;
 }
 
 message PublicApiCreateRequestRequest {
-  // add or update.
-  string type = 1;
-  // desktop or mobile.
-  string view = 2;
-  // web, web-extension, android, ...
-  string platform = 3;
+  // Required.
+  PublicApiRequestType type = 1;
+  PublicApiView view = 2;
+  PublicApiPlatform platform = 3;
   string url = 4;
-  // Name of the existing product for type=update.
+  // Product name when type is UPDATE.
   string product = 5;
   string note = 6;
   string web_extension_url = 7;
@@ -556,32 +733,22 @@ message PublicApiCreateRequestRequest {
 
 message PublicApiRequest {
   string id = 1;
-  string type = 2;
+  PublicApiRequestType type = 2;
   string product = 3;
   string note = 4;
   string url = 5;
-  string status = 6;
-  // The status to pass as known_status when waiting.
-  string progress_status = 7;
-  string created_at = 8;
+  // Pass as known_state when waiting.
+  PublicApiRequestState state = 6;
+  string created_at = 7;
 }
 
 message PublicApiChangeRequestRequest { string id = 1; }
 message PublicApiChangeRequestResponse {
-  reserved 2;
-  reserved "action";
   string id = 1;
-  PublicApiRequestChange change = 3;
+  PublicApiRequestChange change = 2;
 }
 
-// What happened to a reconstruction request.
-enum PublicApiRequestChange {
-  PUBLIC_API_REQUEST_CHANGE_UNSPECIFIED = 0;
-  PUBLIC_API_REQUEST_CHANGE_CANCELED = 1;
-  PUBLIC_API_REQUEST_CHANGE_DELETED = 2;
-}
-
-message PublicApiGetRequestRequest { string id = 1; int32 wait_seconds = 2; string known_status = 3; }
+message PublicApiGetRequestRequest { string id = 1; int32 wait_seconds = 2; PublicApiRequestState known_state = 3; }
 
 message PublicApiRequestStatus { PublicApiRequest request = 1; bool changed = 2; bool terminal = 3; bool timed_out = 4; }
 
@@ -590,30 +757,24 @@ message PublicApiListRequestsRequest { int32 page_size = 1; string page_token = 
 message PublicApiListRequestsResponse { repeated PublicApiRequest requests = 1; string next_page_token = 2; }
 
 message PublicApiExportDesignRequest {
-  // Product id (GUID) from FindProducts.
   string product = 1;
-  // Version number; empty means the latest published version of the surface and platform.
   string version = 2;
-  // figma or penpot.
-  string target = 3;
-  // promo, app or docs; needed only when the product has several surfaces.
-  string surface = 4;
-  // web only for now; may be omitted.
-  string platform = 5;
-  // Analyzed view the code is generated from (desktop, mobile); the file always has both boards.
-  string view = 6;
+  // Required.
+  PublicApiDesignTool target = 3;
+  PublicApiSurface surface = 4;
+  // WEB only.
+  PublicApiPlatform platform = 5;
+  PublicApiView view = 6;
 }
 
 message PublicApiExportDesignResponse {
   PublicApiProduct product = 1;
   PublicApiTarget target = 2;
-  // figma or penpot.
-  string design = 3;
-  // Name of the design file inside the archive: design.penpot or design.figma.json.
+  PublicApiDesignTool design = 3;
   string file = 4;
   PublicApiArchive archive = 5;
   int32 pages = 6;
-  // Boards: one per page and view.
+  // One per page and view.
   int32 boards = 7;
   int32 layers = 8;
   int32 images = 9;
@@ -621,13 +782,9 @@ message PublicApiExportDesignResponse {
   bool truncated = 10;
   // Pages or images that could not be drawn.
   repeated string failures = 11;
-  // The rights notice (decision 16) in the request language.
   string disclaimer = 12;
-  // Font families the texts of the file use.
   repeated string fonts = 13;
-  // Families the design tool will not find by itself: for Penpot those outside its Google Fonts catalog (a .penpot file cannot carry
-  // font files); empty for Figma, whose plugin lists them after the import.
+  // Fonts missing from the Penpot catalog; empty for Figma.
   repeated string missing_fonts = 14;
-  // Recovery of the project the file is drawn from; absent when it substitutes nothing.
   PublicApiRecovery recovery = 15;
 }
